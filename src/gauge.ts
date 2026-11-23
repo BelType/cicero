@@ -16,7 +16,7 @@
  */
 
 import { BREAK, selectorOf } from './data-beltype.ts';
-import { blockChildrenOf, holdsAtomsAlone, inDisplayOrder, isAtom, isEngineText, isInlineBox, isLineBreak, mayBeAutoHyphenated, rangeOf, READS_ITS_CHILDREN, rowsAmong, SIDE_BY_SIDE, wordRuns } from './word-space.ts';
+import { blockChildrenOf, holdsAtomsAlone, inDisplayOrder, isAtom, isColumnBox, isEngineText, isInlineBox, isLineBreak, mayBeAutoHyphenated, rangeOf, READS_ITS_CHILDREN, rowsAmong, SIDE_BY_SIDE, wordRuns } from './word-space.ts';
 
 /** The Compositor's own `<br>`, found by the browser and never by splitting the attribute here (the walkers below run per box). */
 const BREAK_SELECTOR = `br${selectorOf(BREAK)}`;
@@ -137,7 +137,9 @@ export function takeReport(container: Element, { contentHeight }: { contentHeigh
   ( function walk(el: Element, parent: Box|null, depth: number) {
     for (const child of el.children) {
       // A ruler reads rendered boxes (*every branch gets a place*, 2026-09-21). A box outside a fragment's interval is kept in the clone and not displayed, and the grab cuts a forced break into the feed by the same surgery — so the feed holds elements that generate no box at all. Listed, one read as a zero-height box whose children all stood at the origin, `endGapOf` took an end gap thousands of pixels deep off it, and a Class C cut at the page edge outranked every real candidate on every page: Caster's specimen printed its first page's whole remainder under the clip and a heading on no page. No box, no entry — and nothing under it either.
-      if (win.getComputedStyle(child).display === 'none') continue;
+      // A table's column or column group is listed by no reader either (`isColumnBox`): its box is as tall as the table and holds nothing, and a Class C cut between two `<col>`s at the page edge moved nothing.
+      const display = win.getComputedStyle(child).display;
+      if (display === 'none' || isColumnBox(display)) continue;
       const rect = rel(child.getBoundingClientRect());
       const inline = isInlineBox(child);
       const box: Box = { el: child, parent, depth, rect, inline, children: [], blockChildren: [] };

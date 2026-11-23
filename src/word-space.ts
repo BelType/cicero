@@ -528,6 +528,13 @@ export function clonesDecoration(el: Element) {
 }
 
 /**
+ * Whether a display value is a table's column or column group (CSS 2.1 §17.2): a box that describes columns and holds no content, so nothing of the flow stands in it and no break falls in or beside it.
+ *
+ * @remarks Chromium gives a `<col>` and a `<colgroup>` a border box as tall as their table (measured 2026-11-23, Chromium 153), so a reader that took one for a block saw a box standing beside the rows from the table's top to its foot. The Stonehand offered a Class C break between two `<col>`s at the page's edge, which moves nothing: the run refused the document (`the walk failed to advance` at the last `<col>`), and a view over it emptied pages (`test/browser/colgroup.browser.ts`). Tiptap draws every table with a `<colgroup>`.
+ */
+export const isColumnBox = (display: string | undefined) => display === 'table-column' || display === 'table-column-group';
+
+/**
  * The block children of a box — one walker, where four places used to answer the question for themselves ([*the cut is a place in the tree*](../../../.claude/decisions/cicero/the-cut-is-a-place-in-the-tree.md), 2026-09-18).
  *
  * CSS 2.1 §9.2.1.1 breaks an inline box around its block-level children into anonymous block boxes, and css-break-3 §2 names the result in passing as a way a box comes to be in fragments — *"block-in-inline splitting (see CSS2§9.2)"*. So a block item inside an inline container is **not** the container's child in the procession the cuts divide; it belongs to the nearest non-inline ancestor's, and an inline box establishes no procession of its own. The Gauge used to give a box an `inline` flag and a list of direct block children, so five list items inside a `display: inline` list were nobody's block children and the procession stepped over them: a page filling exactly at a paragraph's bottom edge resumed past the list, and every item between the two pages was on no page at all (`packages/essay/cases/54-the-list-at-the-seam`).
@@ -536,13 +543,15 @@ export function clonesDecoration(el: Element) {
  *
  * **The walk stops at an atom** ([*the procession stops at an atom*](../../../.claude/decisions/cicero/the-procession-stops-at-an-atom.md), 2026-09-27). css-break-3 §4.1 divides a paragraph *"between line boxes"*, and *"line boxes contain no possible break points"*: an inline atom is part of one of those lines, whatever it holds, and contributes no block child; a block-level atom is one block child and is never entered. SVG's `<text>` computes `display: block` (Chromium 153, measured), so this walk used to go through an inline `<svg>` and seat its `<text>` elements as the paragraph's block children, and the paragraph lost its line stack: a page foot cut it in its end gap and every word after the drawing was on no page (`packages/essay/cases/70-the-drawing-in-the-divided-paragraph`).
  *
+ * **A column is no block child** ({@link isColumnBox}): a `<colgroup>` and its `<col>`s describe a table's columns and hold nothing the flow divides.
+ *
  * An element that cannot be asked — a plain object tree in the DOM-free suites, a detached clone with no registered source — reads as inline through `isInlineBox`, so this walk descends into it and finds nothing, which is what leaves a caller with no map behaving exactly as before.
  */
 export function blockChildrenOf(el: Element, isInline: (el: Element) => boolean = isInlineBox): Element[] {
   const out: Element[] = [];
   for (const child of el.children ?? []) {
     const display = sourceStyle(child)?.display;
-    if (display === 'none' || display === 'contents') continue;
+    if (display === 'none' || display === 'contents' || isColumnBox(display)) continue;
     if (isFixedBox(child)) continue; // zero footprint at any depth, a fixed box or a running element (*a running element is a named node*, amended 2026-10-21): not a block child of anything the flow divides
     if (isAtom(child)) {
       if (!isInline(child)) out.push(child);
