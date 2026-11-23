@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.17 — 2026-11-23
 
 - **A table that writes its columns in a `<colgroup>` is cut between its rows (found 2026-11-23 in the ADM2 editor, whose Tiptap tables all carry one).** Chromium gives a `<col>` and a `<colgroup>` a border box as tall as the table, and the Gauge listed them and `blockChildrenOf` walked them as blocks, so the Stonehand saw boxes beside the rows from the table's top to its foot and offered a Class C break between two `<col>`s at the page's edge, which moves nothing. The run refused such a document (`the walk failed to advance` at the last `<col>`) wherever the edge fell there, and where it fell elsewhere the table went whole to the next page, though Chromium begins it on the page before; a view over the engine (prosemirror-beltype) emptied pages. A box whose display is `table-column` or `table-column-group` (`isColumnBox`, `src/word-space.ts`) is now listed by neither: it holds no content of the flow (CSS 2.1 §17.2). `test/browser/colgroup.browser.ts` holds ten placements against Chromium's print, red before.
 
